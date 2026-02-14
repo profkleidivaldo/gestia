@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Assistente Pedagógico IA</title>
+
+<style>
+*{
+  box-sizing:border-box;
+}
+
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  background:#f0f2f5;
+  height:100vh;
+  overflow:hidden;
+}
+
+.container{
+  height:100vh;
+  background:white;
+  display:flex;
+  flex-direction:column;
+}
+
+.header{
+  background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+  color:white;
+  padding:16px 20px;
+  box-shadow:0 2px 8px rgba(0,0,0,0.1);
+}
+
+.header h1{
+  margin:0;
+  font-size:18px;
+  font-weight:600;
+}
+
+.toolbar{
+  padding:8px;
+  background:#f8f9fa;
+  border-bottom:1px solid #e9ecef;
+  display:flex;
+  gap:6px;
+  overflow-x:auto;
+  white-space:nowrap;
+}
+
+.toolbar::-webkit-scrollbar{
+  height:4px;
+}
+
+.toolbar::-webkit-scrollbar-thumb{
+  background:#ccc;
+  border-radius:2px;
+}
+
+.toolbar button{
+  padding:8px 12px;
+  border:none;
+  border-radius:20px;
+  background:#667eea;
+  color:white;
+  cursor:pointer;
+  font-size:12px;
+  flex-shrink:0;
+  transition:all 0.2s;
+}
+
+.toolbar button:hover{
+  background:#5568d3;
+  transform:translateY(-1px);
+}
+
+.toolbar button:active{
+  transform:translateY(0);
+}
+
+.clear-btn{
+  background:#e74c3c !important;
+}
+
+.clear-btn:hover{
+  background:#c0392b !important;
+}
+
+.chat-box{
+  flex:1;
+  padding:16px;
+  overflow-y:auto;
+  background:#ffffff;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+
+.chat-box::-webkit-scrollbar{
+  width:6px;
+}
+
+.chat-box::-webkit-scrollbar-thumb{
+  background:#ccc;
+  border-radius:3px;
+}
+
+.message{
+  padding:10px 14px;
+  border-radius:16px;
+  max-width:85%;
+  white-space:pre-wrap;
+  word-wrap:break-word;
+  animation:fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn{
+  from{
+    opacity:0;
+    transform:translateY(10px);
+  }
+  to{
+    opacity:1;
+    transform:translateY(0);
+  }
+}
+
+.user{
+  background:#667eea;
+  color:white;
+  align-self:flex-end;
+  border-bottom-right-radius:4px;
+}
+
+.bot{
+  background:#f1f3f4;
+  color:#333;
+  align-self:flex-start;
+  border-bottom-left-radius:4px;
+}
+
+.thinking{
+  display:flex;
+  gap:4px;
+  padding:10px 14px;
+}
+
+.thinking span{
+  width:8px;
+  height:8px;
+  background:#667eea;
+  border-radius:50%;
+  animation:bounce 1.4s infinite ease-in-out both;
+}
+
+.thinking span:nth-child(1){
+  animation-delay:-0.32s;
+}
+
+.thinking span:nth-child(2){
+  animation-delay:-0.16s;
+}
+
+@keyframes bounce{
+  0%,80%,100%{
+    transform:scale(0);
+  }
+  40%{
+    transform:scale(1);
+  }
+}
+
+.input-area{
+  display:flex;
+  padding:12px;
+  border-top:1px solid #e9ecef;
+  background:#f8f9fa;
+  gap:8px;
+}
+
+textarea{
+  flex:1;
+  resize:none;
+  padding:10px 14px;
+  border-radius:20px;
+  border:1px solid #dee2e6;
+  font-family:inherit;
+  font-size:14px;
+  max-height:100px;
+}
+
+textarea:focus{
+  outline:none;
+  border-color:#667eea;
+}
+
+.send-btn{
+  padding:10px 20px;
+  border:none;
+  border-radius:20px;
+  background:#667eea;
+  color:white;
+  cursor:pointer;
+  font-size:14px;
+  font-weight:600;
+  transition:all 0.2s;
+  flex-shrink:0;
+}
+
+.send-btn:hover{
+  background:#5568d3;
+  transform:scale(1.05);
+}
+
+.send-btn:active{
+  transform:scale(0.95);
+}
+
+@media(max-width:600px){
+  .header h1{
+    font-size:16px;
+  }
+  
+  .toolbar{
+    padding:6px;
+  }
+  
+  .toolbar button{
+    font-size:11px;
+    padding:6px 10px;
+  }
+  
+  .message{
+    max-width:90%;
+    font-size:14px;
+  }
+  
+  .chat-box{
+    padding:12px;
+  }
+  
+  .input-area{
+    padding:10px;
+  }
+  
+  textarea{
+    font-size:14px;
+  }
+  
+  .send-btn{
+    padding:10px 16px;
+    font-size:13px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="header">
+  <h1>🎓 Assistente Pedagógico IA</h1>
+</div>
+
+<div class="toolbar">
+  <button onclick="quickPrompt('plano')">📝 Plano de aula</button>
+  <button onclick="quickPrompt('sequencia')">📚 Sequência didática</button>
+  <button onclick="quickPrompt('avaliacao')">✍️ Avaliação</button>
+  <button onclick="quickPrompt('quiz')">❓ Quiz</button>
+  <button class="clear-btn" onclick="clearHistory()">🗑️ Limpar</button>
+</div>
+
+<div class="chat-box" id="chat"></div>
+
+<div class="input-area">
+  <textarea id="userInput" rows="1" placeholder="Digite sua solicitação..."></textarea>
+  <button class="send-btn" onclick="sendMessage()">Enviar</button>
+</div>
+
+</div>
+
+<script>
+
+const API_KEY = "AIzaSyDjMLqTY59t4-tJA8xqqvLDJtjoymoMZEg";
+const MODEL = "gemini-3-flash-preview";
+
+const SYSTEM_PROMPT = `Você é um Especialista em Educação Básica.
+Possui domínio da BNCC, metodologias ativas, avaliação formativa,
+planejamento por competências e produção de material didático.
+Responda sempre de forma estruturada, organizada por tópicos,
+com linguagem clara para professores.`;
+
+let conversationHistory = JSON.parse(localStorage.getItem("conversationHistory")) || [];
+let chatDisplay = JSON.parse(localStorage.getItem("chatDisplay")) || [];
+
+function renderHistory(){
+  const chat = document.getElementById("chat");
+  chat.innerHTML="";
+  chatDisplay.forEach(msg=>{
+    addMessageToUI(msg.text,msg.sender);
+  });
+}
+
+function saveHistory(){
+  localStorage.setItem("conversationHistory",JSON.stringify(conversationHistory));
+  localStorage.setItem("chatDisplay",JSON.stringify(chatDisplay));
+}
+
+function addMessageToUI(text,sender){
+  const chat=document.getElementById("chat");
+  const msg=document.createElement("div");
+  msg.classList.add("message",sender);
+  msg.innerText=text;
+  chat.appendChild(msg);
+  chat.scrollTop=chat.scrollHeight;
+}
+
+function addMessage(text,sender){
+  addMessageToUI(text,sender);
+  chatDisplay.push({text,sender});
+  saveHistory();
+}
+
+function showThinking(){
+  const chat=document.getElementById("chat");
+  const thinking=document.createElement("div");
+  thinking.classList.add("message","bot","thinking");
+  thinking.id="thinking";
+  thinking.innerHTML='<span></span><span></span><span></span>';
+  chat.appendChild(thinking);
+  chat.scrollTop=chat.scrollHeight;
+}
+
+function removeThinking(){
+  document.getElementById("thinking")?.remove();
+}
+
+function clearHistory(){
+  if(confirm("Deseja limpar todo o histórico?")){
+    localStorage.removeItem("conversationHistory");
+    localStorage.removeItem("chatDisplay");
+    conversationHistory=[];
+    chatDisplay=[];
+    renderHistory();
+  }
+}
+
+function quickPrompt(type){
+  const base={
+    plano:"Crie um plano de aula completo contendo: Tema, Ano, Objetivos (BNCC), Habilidades, Metodologia, Recursos, Avaliação e Duração.",
+    sequencia:"Crie uma sequência didática estruturada com etapas progressivas, objetivos, habilidades da BNCC, atividades e avaliação.",
+    avaliacao:"Gere uma atividade avaliativa com questões objetivas e discursivas, gabarito e critérios de correção.",
+    quiz:"Crie um quiz com 5 questões de múltipla escolha, alternativas e gabarito."
+  };
+  document.getElementById("userInput").value=base[type];
+}
+
+async function sendMessage(){
+  const input=document.getElementById("userInput");
+  const userText=input.value.trim();
+  if(!userText) return;
+
+  addMessage(userText,"user");
+  input.value="";
+  input.style.height="auto";
+
+  conversationHistory.push({
+    role:"user",
+    parts:[{text:userText}]
+  });
+
+  showThinking();
+
+  try{
+
+    const contents = [
+      {
+        role:"user",
+        parts:[{text:SYSTEM_PROMPT}]
+      },
+      ...conversationHistory
+    ];
+
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${API_KEY}`,
+      {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({contents})
+      }
+    );
+
+    const data = await response.json();
+    removeThinking();
+
+    if(data.error){
+      addMessage("❌ Erro: " + data.error.message,"bot");
+      console.error(data);
+      conversationHistory.pop();
+      return;
+    }
+
+    if(data.candidates && data.candidates.length > 0){
+      const reply = data.candidates[0].content.parts[0].text;
+      addMessage(reply,"bot");
+      
+      conversationHistory.push({
+        role:"model",
+        parts:[{text:reply}]
+      });
+      
+      saveHistory();
+    }else{
+      addMessage("❌ A API não retornou conteúdo.","bot");
+      conversationHistory.pop();
+    }
+
+  }catch(e){
+    removeThinking();
+    addMessage("❌ Erro de conexão: " + e.message,"bot");
+    console.error(e);
+    conversationHistory.pop();
+  }
+}
+
+// Auto-resize textarea
+document.getElementById("userInput").addEventListener("input",function(){
+  this.style.height="auto";
+  this.style.height=this.scrollHeight+"px";
+});
+
+// Enter para enviar
+document.getElementById("userInput").addEventListener("keypress",function(e){
+  if(e.key==="Enter" && !e.shiftKey){
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+renderHistory();
+
+</script>
+
+</body>
+</html>
