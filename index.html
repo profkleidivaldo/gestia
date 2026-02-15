@@ -323,7 +323,7 @@ textarea:focus{
 <script>
 
 // ✅ COLE AQUI A URL DO SEU GOOGLE APPS SCRIPT
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxPZfMVKQxNlY_2yYN_nOOWjU_ytbO9REgjhqNb7lN4EGQOmalnW1-VBD26M4_ioq3D/exec";
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwyvfS8D4ERSaj6Vau07Sg8wiEsvPrz0yzv3FInCPx_43bUX8FLvfdD2nQzIc1kc4qP/exec";
 
 const SYSTEM_PROMPT = `Você é um Especialista em Educação Básica.
 Possui domínio da BNCC, metodologias ativas, avaliação formativa,
@@ -396,44 +396,54 @@ function quickPrompt(type){
   document.getElementById("userInput").value=base[type];
 }
 
-async function sendMessage(){
-  const input=document.getElementById("userInput");
-  const sendBtn=document.getElementById("sendBtn");
-  const userText=input.value.trim();
-  
-  if(!userText) return;
+async function sendMessage() {
+  const input = document.getElementById("userInput");
+  const sendBtn = document.getElementById("sendBtn");
+  const userText = input.value.trim();
 
-  addMessage(userText,"user");
-  input.value="";
-  input.style.height="auto";
-  
-  sendBtn.disabled=true;
-  sendBtn.textContent="Enviando...";
+  if (!userText) return;
 
-  conversationHistory.push({
-    role:"user",
-    parts:[{text:userText}]
-  });
+  // 1. Adiciona mensagem do usuário na tela
+  addMessage(userText, "user");
+  input.value = "";
+  input.style.height = "auto";
 
+  sendBtn.disabled = true;
+  sendBtn.textContent = "Enviando...";
   showThinking();
 
-  try{
+  // 2. Atualiza histórico local
+  conversationHistory.push({
+    role: "user",
+    parts: [{ text: userText }]
+  });
 
-    const contents = [
-      {
-        role:"user",
-        parts:[{text:SYSTEM_PROMPT}]
+  try {
+    // Prepara o payload com System Prompt + Histórico
+    // Nota: O System Prompt pode ser enviado como a primeira mensagem 'user' 
+    // ou configurado como 'system' se o modelo suportar, mas para evitar erros, 
+    // vamos concatenar no início se for a primeira vez, ou manter como está.
+    
+    // Vamos garantir que a estrutura enviada seja limpa
+    const payload = {
+      contents: [
+        {
+            role: "user",
+            parts: [{ text: SYSTEM_PROMPT }] 
+        },
+        ...conversationHistory
+      ]
+    };
+
+    // 3. FAZ A REQUISIÇÃO POST (Correção do Erro)
+    // Usamos 'text/plain' no header para evitar preflight OPTIONS complexo no Apps Script
+    // O Apps Script lerá o corpo da mesma forma.
+    const response = await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8", 
       },
-      ...conversationHistory
-    ];
-
-    // ✅ SOLUÇÃO CORS: Usa GET com parâmetro
-    const encodedData = encodeURIComponent(JSON.stringify({contents}));
-    const url = `${APPS_SCRIPT_URL}?data=${encodedData}`;
-
-    const response = await fetch(url, {
-      method: "GET",
-      redirect: "follow"
+      body: JSON.stringify(payload)
     });
 
     if (!response.ok) {
@@ -443,36 +453,34 @@ async function sendMessage(){
     const data = await response.json();
     removeThinking();
 
-    if(data.error){
-      addMessage("❌ Erro: " + data.error.message,"bot");
+    // 4. Processa a resposta
+    if (data.error) {
+      addMessage("❌ Erro: " + data.error.message, "bot");
       console.error(data);
-      conversationHistory.pop();
-      return;
-    }
-
-    if(data.candidates && data.candidates.length > 0){
+      conversationHistory.pop(); // Remove a última pergunta se deu erro
+    } else if (data.candidates && data.candidates.length > 0) {
       const reply = data.candidates[0].content.parts[0].text;
-      addMessage(reply,"bot");
-      
+      addMessage(reply, "bot");
+
       conversationHistory.push({
-        role:"model",
-        parts:[{text:reply}]
+        role: "model",
+        parts: [{ text: reply }]
       });
       
       saveHistory();
-    }else{
-      addMessage("❌ A API não retornou conteúdo.","bot");
+    } else {
+      addMessage("❌ A API não retornou conteúdo.", "bot");
       conversationHistory.pop();
     }
 
-  }catch(e){
+  } catch (e) {
     removeThinking();
-    addMessage("❌ Erro de conexão: " + e.message,"bot");
+    addMessage("❌ Erro de conexão: " + e.message, "bot");
     console.error("Erro completo:", e);
     conversationHistory.pop();
   } finally {
-    sendBtn.disabled=false;
-    sendBtn.textContent="Enviar";
+    sendBtn.disabled = false;
+    sendBtn.textContent = "Enviar";
   }
 }
 
